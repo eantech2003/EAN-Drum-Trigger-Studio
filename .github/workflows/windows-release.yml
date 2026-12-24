@@ -16,10 +16,12 @@ jobs:
       - name: Extract versioned project source
         shell: pwsh
         run: |
-          tar -xf EAN_Drum_Trigger_Studio_0.31.1_source.tar.xz
-          if (-not (Test-Path "EAN_Drum_Trigger_Studio_0.31.0/CMakeLists.txt")) {
+          Expand-Archive -LiteralPath "EAN_Drum_Trigger_Studio_0.31.1_source.zip" -DestinationPath "$env:RUNNER_TEMP/ean-source" -Force
+          $project = Join-Path "$env:RUNNER_TEMP/ean-source" "EAN_Drum_Trigger_Studio_0.31.0"
+          if (-not (Test-Path (Join-Path $project "CMakeLists.txt"))) {
             throw "The source archive did not extract the expected project directory."
           }
+          "EAN_PROJECT=$project" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Check out RtAudio source
         uses: actions/checkout@v4
@@ -42,8 +44,7 @@ jobs:
       - name: Build, test, validate VST3 and create installer
         shell: pwsh
         run: |
-          $project = Join-Path $env:GITHUB_WORKSPACE "EAN_Drum_Trigger_Studio_0.31.0"
-          & "$project/scripts/package-windows.ps1" `
+          & "$env:EAN_PROJECT/scripts/package-windows.ps1" `
             -RtAudioSourceDir "$env:GITHUB_WORKSPACE/external/rtaudio" `
             -Vst3SdkSourceDir "$env:GITHUB_WORKSPACE/external/vst3sdk"
 
@@ -52,7 +53,7 @@ jobs:
         with:
           name: EAN-Drum-Trigger-Studio-0.31.1-Windows-x64
           path: |
-            EAN_Drum_Trigger_Studio_0.31.0/dist/*.exe
-            EAN_Drum_Trigger_Studio_0.31.0/dist/VST3-validator-0.31.1.log
+            ${{ runner.temp }}/ean-source/EAN_Drum_Trigger_Studio_0.31.0/dist/*.exe
+            ${{ runner.temp }}/ean-source/EAN_Drum_Trigger_Studio_0.31.0/dist/VST3-validator-0.31.1.log
           if-no-files-found: error
           retention-days: 30
