@@ -1,0 +1,58 @@
+name: Windows x64 standalone and VST3 installer
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  windows-release:
+    runs-on: windows-2022
+    steps:
+      - name: Check out release repository
+        uses: actions/checkout@v4
+
+      - name: Extract versioned project source
+        shell: pwsh
+        run: |
+          tar -xf EAN_Drum_Trigger_Studio_0.31.1_source.tar.xz
+          if (-not (Test-Path "EAN_Drum_Trigger_Studio_0.31.0/CMakeLists.txt")) {
+            throw "The source archive did not extract the expected project directory."
+          }
+
+      - name: Check out RtAudio source
+        uses: actions/checkout@v4
+        with:
+          repository: thestk/rtaudio
+          path: external/rtaudio
+          submodules: recursive
+
+      - name: Check out Steinberg VST3 SDK
+        uses: actions/checkout@v4
+        with:
+          repository: steinbergmedia/vst3sdk
+          path: external/vst3sdk
+          submodules: recursive
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --yes --no-progress
+
+      - name: Build, test, validate VST3 and create installer
+        shell: pwsh
+        run: |
+          $project = Join-Path $env:GITHUB_WORKSPACE "EAN_Drum_Trigger_Studio_0.31.0"
+          & "$project/scripts/package-windows.ps1" `
+            -RtAudioSourceDir "$env:GITHUB_WORKSPACE/external/rtaudio" `
+            -Vst3SdkSourceDir "$env:GITHUB_WORKSPACE/external/vst3sdk"
+
+      - name: Upload Windows installer and validator report
+        uses: actions/upload-artifact@v4
+        with:
+          name: EAN-Drum-Trigger-Studio-0.31.1-Windows-x64
+          path: |
+            EAN_Drum_Trigger_Studio_0.31.0/dist/*.exe
+            EAN_Drum_Trigger_Studio_0.31.0/dist/VST3-validator-0.31.1.log
+          if-no-files-found: error
+          retention-days: 30
