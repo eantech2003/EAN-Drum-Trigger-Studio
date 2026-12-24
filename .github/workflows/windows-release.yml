@@ -16,7 +16,7 @@ jobs:
       - name: Extract versioned project source
         shell: pwsh
         run: |
-          Expand-Archive -LiteralPath "EAN_Drum_Trigger_Studio_0.31.1_source.zip" -DestinationPath "$env:RUNNER_TEMP/ean-source" -Force
+          Expand-Archive -LiteralPath "EAN_Drum_Trigger_Studio_0.31.2_source.zip" -DestinationPath "$env:RUNNER_TEMP/ean-source" -Force
           $project = Join-Path "$env:RUNNER_TEMP/ean-source" "EAN_Drum_Trigger_Studio_0.31.0"
           if (-not (Test-Path (Join-Path $project "CMakeLists.txt"))) {
             throw "The source archive did not extract the expected project directory."
@@ -51,9 +51,9 @@ jobs:
       - name: Upload Windows installer and validator report
         uses: actions/upload-artifact@v4
         with:
-          name: EAN-Drum-Trigger-Studio-0.31.1-Windows-x64
+          name: EAN-Drum-Trigger-Studio-0.31.2-Windows-x64
           path: |
             ${{ runner.temp }}/ean-source/EAN_Drum_Trigger_Studio_0.31.0/dist/*.exe
-            ${{ runner.temp }}/ean-source/EAN_Drum_Trigger_Studio_0.31.0/dist/VST3-validator-0.31.1.log
+            ${{ runner.temp }}/ean-source/EAN_Drum_Trigger_Studio_0.31.0/dist/VST3-validator-0.31.2.log
           if-no-files-found: error
           retention-days: 30
