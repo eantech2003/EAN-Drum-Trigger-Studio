@@ -21,6 +21,20 @@ jobs:
           if (-not (Test-Path (Join-Path $project "CMakeLists.txt"))) {
             throw "The source archive did not extract the expected project directory."
           }
+
+          # The Steinberg SDK expects the module filename to match the VST3 target name.
+          # The archive had overridden OUTPUT_NAME with a spaced filename, so remove that override.
+          $cmakeFile = Join-Path $project "CMakeLists.txt"
+          $cmakeText = Get-Content -LiteralPath $cmakeFile -Raw
+          $cmakeText = $cmakeText.Replace('  set_target_properties(EANDrumTriggerStudioVST3 PROPERTIES OUTPUT_NAME "EAN Drum Trigger Studio")' + "`r`n", "")
+          $cmakeText = $cmakeText.Replace('  set_target_properties(EANDrumTriggerStudioVST3 PROPERTIES OUTPUT_NAME "EAN Drum Trigger Studio")' + "`n", "")
+          Set-Content -LiteralPath $cmakeFile -Value $cmakeText -NoNewline
+
+          # Match the SDK-generated bundle directory name during staging.
+          $packageFile = Join-Path $project "scripts/package-windows.ps1"
+          $packageText = Get-Content -LiteralPath $packageFile -Raw
+          $packageText = $packageText.Replace('$_.Name -eq "EAN Drum Trigger Studio.vst3"', '$_.Name -eq "EANDrumTriggerStudioVST3.vst3"')
+          Set-Content -LiteralPath $packageFile -Value $packageText -NoNewline
           "EAN_PROJECT=$project" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Check out RtAudio source
